@@ -1,0 +1,30 @@
+# Benchmark tiers for Software/Tech resumes.
+# Bands are PLACEHOLDERS — recalibrate from tests/fixtures/resumes/<tier>/ via the
+# calibration pass (see plan §4 / Verification step 2). Ordered low -> high.
+# `min_overall` is inclusive lower bound; a resume lands in the highest tier whose
+# min_overall it meets.
+
+tiers:
+  - id: new_grad
+    name: "New Grad"
+    min_overall: 0
+    blurb: "Entry-level. Projects & internships, light on quantified impact."
+    profile: { impact: 35, clarity: 55, seniority: 25, relevance: 55 }
+
+  - id: mid
+    name: "Mid"
+    min_overall: 55
+    blurb: "A few years in. Owns features, some metrics, solid stack."
+    profile: { impact: 60, clarity: 65, seniority: 60, relevance: 70 }
+
+  - id: senior
+    name: "Senior"
+    min_overall: 72
+    blurb: "Scope & leadership. Quantified outcomes, drives projects."
+    profile: { impact: 80, clarity: 80, seniority: 85, relevance: 80 }
+
+  - id: elite
+    name: "Elite / FAANG"
+    min_overall: 86
+    blurb: "Top-tier scale signals, sharp impact, big-name or staff-level."
+    profile: { impact: 95, clarity: 90, seniority: 95, relevance: 90 }
