@@ -6,11 +6,17 @@ import logging
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from ..errors import PipelineError
-from ..models.schemas import ApiError, ErrorCode, ParsedResume, ScoreResult
+from ..models.schemas import (
+    ApiError,
+    ComparisonResult,
+    ErrorCode,
+    ParsedResume,
+    ScoreResult,
+)
 from ..services.llm_client import get_llm_client
 from ..services.parser import parse_resume
 from ..services.pdf_extract import assert_looks_like_resume, extract_text
-from ..services.pipeline import score_pdf
+from ..services.pipeline import compare_pdfs, score_pdf
 from ..settings import load_rubric, load_tiers
 
 log = logging.getLogger(__name__)
@@ -31,6 +37,26 @@ async def score(file: UploadFile = File(...)) -> ScoreResult:
         _raise_typed(err)
     except Exception as err:  # unexpected
         log.exception("scoring failed")
+        raise HTTPException(
+            status_code=500,
+            detail=ApiError(code=ErrorCode.internal, message=str(err)).model_dump(),
+        )
+
+
+@router.post("/resume/compare", response_model=ComparisonResult)
+async def compare(
+    file_a: UploadFile = File(...), file_b: UploadFile = File(...)
+) -> ComparisonResult:
+    """1v1: score two resumes head-to-head."""
+    data_a = await file_a.read()
+    data_b = await file_b.read()
+    llm = get_llm_client()
+    try:
+        return compare_pdfs(data_a, data_b, llm, load_rubric(), load_tiers())
+    except PipelineError as err:
+        _raise_typed(err)
+    except Exception as err:
+        log.exception("comparison failed")
         raise HTTPException(
             status_code=500,
             detail=ApiError(code=ErrorCode.internal, message=str(err)).model_dump(),

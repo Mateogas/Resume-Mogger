@@ -4,7 +4,7 @@ import pytest
 from app.errors import NoTextExtracted, NotAResume
 from app.services.parser import parse_resume
 from app.services.pdf_extract import assert_looks_like_resume, extract_text
-from app.services.pipeline import score_pdf
+from app.services.pipeline import compare_pdfs, score_pdf
 from tests.conftest import FakeLLM
 
 PARSE_OBJ = {
@@ -66,6 +66,21 @@ def test_pipeline_end_to_end(rubric, tiers):
     assert not result.scores.judge_unavailable
     assert result.placement.tier_id
     assert len(result.feedback) >= 1
+
+
+def test_compare_two_resumes(rubric, tiers):
+    text = (
+        "Jane Dev jane@dev.io github.com/jane\nEXPERIENCE\nSWE 2020-2024\n"
+        "Cut latency 40% saving $1M\nEDUCATION\nBS CS 2018\nSKILLS\nPython Go"
+    )
+    pdf = _make_pdf(text)
+    llm = FakeLLM(parse_obj=PARSE_OBJ, judge_obj=JUDGE_OBJ)
+    cmp = compare_pdfs(pdf, pdf, llm, rubric, tiers)
+    assert cmp.overall_winner in ("a", "b", "tie")
+    assert len(cmp.dimensions) == 8
+    # identical inputs -> every dimension ties
+    assert cmp.overall_winner == "tie"
+    assert cmp.a_wins == 0 and cmp.b_wins == 0
 
 
 def test_pipeline_judge_failure_falls_back(rubric, tiers):

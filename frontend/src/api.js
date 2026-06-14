@@ -11,3 +11,16 @@ export async function scoreResume(file) {
   }
   return data;
 }
+
+export async function compareResumes(fileA, fileB) {
+  const form = new FormData();
+  form.append("file_a", fileA);
+  form.append("file_b", fileB);
+  const resp = await fetch("/api/resume/compare", { method: "POST", body: form });
+  const data = await resp.json().catch(() => null);
+  if (!resp.ok) {
+    const err = data?.detail ?? { code: "internal", message: "Request failed" };
+    throw new Error(err.message || err.code);
+  }
+  return data;
+}

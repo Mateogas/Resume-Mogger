@@ -3,7 +3,12 @@ from __future__ import annotations
 
 import logging
 
-from ..models.schemas import ParsedResume, ScoreResult
+from ..models.schemas import (
+    ComparisonResult,
+    DimensionComparison,
+    ParsedResume,
+    ScoreResult,
+)
 from .llm_client import LLMClient
 from .parser import parse_resume
 from .pdf_extract import assert_looks_like_resume, extract_text
@@ -50,6 +55,46 @@ def score_pdf(data: bytes, llm: LLMClient, rubric: dict, tiers: list[dict]) -> S
         feedback=feedback,
         flags=flags,
     )
+
+
+_TIE_MARGIN = 1.0  # scores within this are a tie
+
+
+def compare_pdfs(
+    data_a: bytes, data_b: bytes, llm: LLMClient, rubric: dict, tiers: list[dict]
+) -> ComparisonResult:
+    """Score two resumes and produce a head-to-head 1v1 (plan phase 2)."""
+    a = score_pdf(data_a, llm, rubric, tiers)
+    b = score_pdf(data_b, llm, rubric, tiers)
+
+    a_by_dim = {d.dimension: d.score for d in a.scores.dimensions}
+    b_by_dim = {d.dimension: d.score for d in b.scores.dimensions}
+
+    dims: list[DimensionComparison] = []
+    a_wins = b_wins = 0
+    for dim in a_by_dim:
+        if dim not in b_by_dim:
+            continue
+        sa, sb = a_by_dim[dim], b_by_dim[dim]
+        winner = _winner(sa, sb)
+        a_wins += winner == "a"
+        b_wins += winner == "b"
+        dims.append(DimensionComparison(dimension=dim, a_score=sa, b_score=sb, winner=winner))
+
+    return ComparisonResult(
+        a=a,
+        b=b,
+        dimensions=dims,
+        a_wins=a_wins,
+        b_wins=b_wins,
+        overall_winner=_winner(a.scores.overall, b.scores.overall),
+    )
+
+
+def _winner(sa: float, sb: float) -> str:
+    if abs(sa - sb) <= _TIE_MARGIN:
+        return "tie"
+    return "a" if sa > sb else "b"
 
 
 def _fallback_feedback(det_dims) -> list[str]:

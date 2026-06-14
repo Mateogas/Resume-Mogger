@@ -108,6 +108,23 @@ class ScoreResult(BaseModel):
     flags: list[str] = Field(default_factory=list)
 
 
+# ---------- 1v1 comparison ----------
+class DimensionComparison(BaseModel):
+    dimension: str
+    a_score: float
+    b_score: float
+    winner: str  # "a" | "b" | "tie"
+
+
+class ComparisonResult(BaseModel):
+    a: ScoreResult
+    b: ScoreResult
+    dimensions: list[DimensionComparison]
+    a_wins: int   # per-dimension tally
+    b_wins: int
+    overall_winner: str  # "a" | "b" | "tie" — decided by overall score
+
+
 # ---------- Typed errors (failure contract, plan §6) ----------
 class ErrorCode(str, Enum):
     no_text_extracted = "no_text_extracted"
