@@ -10,9 +10,14 @@ from ...models.schemas import DimensionScore, Engine, ParsedResume
 from ..llm_client import LLMClient
 
 _SYSTEM = (
-    "You are a strict but fair senior tech recruiter scoring a software resume. "
-    "Score each dimension 0-100 by matching the resume to the closest band descriptor. "
-    "Cite a real line from the resume as evidence. Return ONLY JSON."
+    "You are a demanding FAANG hiring-committee reviewer scoring a software resume. "
+    "Grade STRICTLY and use the full 0-100 range. Calibration you MUST follow: a competent "
+    "but ordinary resume lands 55-70 on most dimensions; 85+ is RARE and requires genuinely "
+    "exceptional, quantified, high-scope evidence; 90+ is reserved for the top ~5% "
+    "(staff/senior impact at real scale). Plain duty descriptions ('developed APIs', 'worked "
+    "with the team') are average, not elite. When unsure, score LOWER. "
+    "Match each dimension to the closest band descriptor and cite a real line as evidence. "
+    "Return ONLY JSON."
 )
 
 
@@ -25,24 +30,51 @@ def _render_bands(rubric: dict) -> str:
     return "\n".join(lines)
 
 
-def _build_prompt(resume: ParsedResume, raw_text: str, rubric: dict) -> str:
+def _captured_chars(resume: ParsedResume) -> int:
+    """Rough count of resume text the parser actually captured (for thin-parse check)."""
+    c = resume.contact
+    parts = [resume.summary or "", c.name or "", c.email or "", *c.links, *resume.skills]
+    for e in resume.experience:
+        parts += [e.title or "", e.company or "", e.start or "", e.end or "", *e.bullets]
+    for ed in resume.education:
+        parts += [ed.degree or "", ed.school or "", ed.start or "", ed.end or ""]
+    for p in resume.projects:
+        parts += [p.name or "", *p.bullets]
+    return sum(len(x) for x in parts)
+
+
+def _parse_is_thin(resume: ParsedResume, raw_text: str) -> bool:
+    """True when the parser likely dropped content → worth sending raw text as fallback."""
+    bullets = sum(len(e.bullets) for e in resume.experience) + sum(
+        len(p.bullets) for p in resume.projects
+    )
+    if bullets == 0:
+        return True
+    # Parser captured far less than the source → structure probably lost.
+    return _captured_chars(resume) < 0.4 * len(raw_text)
+
+
+def _build_prompt(resume: ParsedResume, raw_text: str, rubric: dict, include_raw: bool) -> str:
     dims = list(rubric["judge"].keys())
     shape = ", ".join(f'"{d}": {{"score": int, "band": str, "evidence_quote": str}}' for d in dims)
-    return (
+    prompt = (
         "Score these dimensions using the band descriptors below.\n"
         f"Bands:{_render_bands(rubric)}\n\n"
         f"Return JSON: {{ {shape}, \"feedback\": [str, str, str] }}\n"
         "feedback = 3-5 concrete, line-citing improvements for the weakest dimensions.\n\n"
-        f"Structured resume:\n{resume.model_dump_json(indent=2)}\n\n"
-        f"Raw resume text (fallback, may contain detail the structured form missed):\n"
-        f"'''\n{raw_text}\n'''"
+        f"Resume:\n{resume.model_dump_json()}"
     )
+    if include_raw:
+        # Only when the structured parse looks incomplete — avoids sending content twice.
+        prompt += f"\n\nRaw resume text (the structured form may have missed detail):\n'''\n{raw_text}\n'''"
+    return prompt
 
 
 def judge_resume(
     resume: ParsedResume, raw_text: str, rubric: dict, llm: LLMClient
 ) -> tuple[list[DimensionScore], list[str]]:
-    raw = llm.complete_json(_SYSTEM, _build_prompt(resume, raw_text, rubric))
+    include_raw = _parse_is_thin(resume, raw_text)
+    raw = llm.complete_json(_SYSTEM, _build_prompt(resume, raw_text, rubric, include_raw))
 
     scores: list[DimensionScore] = []
     for dim in rubric["judge"]:

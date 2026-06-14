@@ -28,7 +28,7 @@ def parse_resume(text: str, llm: LLMClient) -> ParsedResume:
 
     Raises ValidationError / json errors if both attempts fail — caller decides fallback.
     """
-    prompt = f"{_SCHEMA_HINT}\n\nResume text:\n'''\n{text}\n'''"
+    prompt = f"{_SCHEMA_HINT}\n\nResume (Markdown):\n'''\n{text}\n'''"
     last_err: Exception | None = None
 
     for attempt in range(2):

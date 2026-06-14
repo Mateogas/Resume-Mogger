@@ -129,6 +129,8 @@ class ComparisonResult(BaseModel):
 class ErrorCode(str, Enum):
     no_text_extracted = "no_text_extracted"
     not_a_resume = "not_a_resume"
+    too_large = "too_large"
+    rate_limited = "rate_limited"
     internal = "internal"
 
 

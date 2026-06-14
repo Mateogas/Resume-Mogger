@@ -13,18 +13,18 @@ tiers:
 
   - id: mid
     name: "Mid"
-    min_overall: 55
+    min_overall: 50
     blurb: "A few years in. Owns features, some metrics, solid stack."
     profile: { impact: 60, clarity: 65, seniority: 60, relevance: 70 }
 
   - id: senior
     name: "Senior"
-    min_overall: 72
+    min_overall: 78
     blurb: "Scope & leadership. Quantified outcomes, drives projects."
     profile: { impact: 80, clarity: 80, seniority: 85, relevance: 80 }
 
   - id: elite
     name: "Elite / FAANG"
-    min_overall: 86
+    min_overall: 90
     blurb: "Top-tier scale signals, sharp impact, big-name or staff-level."
     profile: { impact: 95, clarity: 90, seniority: 95, relevance: 90 }

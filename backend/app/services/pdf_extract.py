@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 import fitz  # PyMuPDF
 import pdfplumber
+import pymupdf4llm
 
 from ..errors import NoTextExtracted, NotAResume
 
@@ -34,9 +35,10 @@ class ExtractResult:
 
 
 def _extract_pymupdf(data: bytes) -> ExtractResult:
+    """Extract as Markdown (preserves headings/bullets) so the LLM parses structure better."""
     with fitz.open(stream=data, filetype="pdf") as doc:
-        pages = [page.get_text("text") for page in doc]
-        return ExtractResult("\n".join(pages).strip(), doc.page_count)
+        md = pymupdf4llm.to_markdown(doc, show_progress=False)
+        return ExtractResult(md.strip(), doc.page_count)
 
 
 def _extract_pdfplumber(data: bytes) -> ExtractResult:

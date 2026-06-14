@@ -4,8 +4,8 @@
 # aggregate normalizes within each engine then blends by engine_split.
 
 engine_split:
-  deterministic: 0.40
-  judge: 0.60
+  deterministic: 0.30   # form is table-stakes; content (judge) should drive the tier
+  judge: 0.70
 
 # ---- Deterministic dimensions (objective/mechanical) ----
 deterministic:

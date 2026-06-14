@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from ..errors import PipelineError
 from ..models.schemas import (
@@ -13,11 +13,12 @@ from ..models.schemas import (
     ParsedResume,
     ScoreResult,
 )
+from ..ratelimit import rate_limit
 from ..services.llm_client import get_llm_client
 from ..services.parser import parse_resume
 from ..services.pdf_extract import assert_looks_like_resume, extract_text
 from ..services.pipeline import compare_pdfs, score_pdf
-from ..settings import load_rubric, load_tiers
+from ..settings import get_settings, load_rubric, load_tiers
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -27,9 +28,20 @@ def _raise_typed(err: PipelineError):
     raise HTTPException(status_code=422, detail=ApiError(code=err.code, message=err.message).model_dump())
 
 
-@router.post("/resume/score", response_model=ScoreResult)
-async def score(file: UploadFile = File(...)) -> ScoreResult:
+async def _read_capped(file: UploadFile) -> bytes:
+    """Read an upload, rejecting anything over the configured size cap."""
     data = await file.read()
+    if len(data) > get_settings().max_upload_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=ApiError(code=ErrorCode.too_large, message="File too large (max 5 MB).").model_dump(),
+        )
+    return data
+
+
+@router.post("/resume/score", response_model=ScoreResult, dependencies=[Depends(rate_limit)])
+async def score(file: UploadFile = File(...)) -> ScoreResult:
+    data = await _read_capped(file)
     llm = get_llm_client()
     try:
         return score_pdf(data, llm, load_rubric(), load_tiers())
@@ -43,13 +55,13 @@ async def score(file: UploadFile = File(...)) -> ScoreResult:
         )
 
 
-@router.post("/resume/compare", response_model=ComparisonResult)
+@router.post("/resume/compare", response_model=ComparisonResult, dependencies=[Depends(rate_limit)])
 async def compare(
     file_a: UploadFile = File(...), file_b: UploadFile = File(...)
 ) -> ComparisonResult:
     """1v1: score two resumes head-to-head."""
-    data_a = await file_a.read()
-    data_b = await file_b.read()
+    data_a = await _read_capped(file_a)
+    data_b = await _read_capped(file_b)
     llm = get_llm_client()
     try:
         return compare_pdfs(data_a, data_b, llm, load_rubric(), load_tiers())
