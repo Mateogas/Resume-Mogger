@@ -1,0 +1,25 @@
+# Run the whole app locally with one command: `docker compose up --build`.
+# Open http://localhost:8080 — the frontend proxies /api to the backend over the
+# private compose network (by service name "backend", not localhost).
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    expose:
+      - "8000"            # internal only; reached by the frontend via the compose network
+    # Lets the container reach the host's Ollama (CVMOG_LLM_PROVIDER=ollama with
+    # CVMOG_OLLAMA_BASE_URL=http://host.docker.internal:11434).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"         # the only port published to your machine
+    depends_on:
+      - backend
