@@ -14,15 +14,17 @@ async function postForm(path, form) {
   return data;
 }
 
-export async function scoreResume(file) {
+export async function scoreResume(file, cohort = "intern") {
   const form = new FormData();
   form.append("file", file);
+  form.append("cohort", cohort);
   return postForm("/resume/score", form);
 }
 
-export async function compareResumes(fileA, fileB) {
+export async function compareResumes(fileA, fileB, cohort = "intern") {
   const form = new FormData();
   form.append("file_a", fileA);
   form.append("file_b", fileB);
+  form.append("cohort", cohort);
   return postForm("/resume/compare", form);
 }

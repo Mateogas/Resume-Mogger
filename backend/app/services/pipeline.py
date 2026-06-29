@@ -28,10 +28,12 @@ def parse_pdf(data: bytes, llm: LLMClient) -> tuple[ParsedResume, str, int]:
     return parsed, extracted.text, extracted.page_count
 
 
-def score_pdf(data: bytes, llm: LLMClient, rubric: dict, tiers: list[dict]) -> ScoreResult:
+def score_pdf(
+    data: bytes, llm: LLMClient, rubric: dict, tiers: list[dict], cohort: str = "intern"
+) -> ScoreResult:
     parsed, raw_text, page_count = parse_pdf(data, llm)
 
-    det_dims = score_deterministic(parsed, raw_text, page_count)
+    det_dims = score_deterministic(parsed, raw_text, page_count, cohort)
 
     judge_dims = []
     feedback: list[str] = []
@@ -61,11 +63,11 @@ _TIE_MARGIN = 1.0  # scores within this are a tie
 
 
 def compare_pdfs(
-    data_a: bytes, data_b: bytes, llm: LLMClient, rubric: dict, tiers: list[dict]
+    data_a: bytes, data_b: bytes, llm: LLMClient, rubric: dict, tiers: list[dict], cohort: str = "intern"
 ) -> ComparisonResult:
     """Score two resumes and produce a head-to-head 1v1 (plan phase 2)."""
-    a = score_pdf(data_a, llm, rubric, tiers)
-    b = score_pdf(data_b, llm, rubric, tiers)
+    a = score_pdf(data_a, llm, rubric, tiers, cohort)
+    b = score_pdf(data_b, llm, rubric, tiers, cohort)
 
     a_by_dim = {d.dimension: d.score for d in a.scores.dimensions}
     b_by_dim = {d.dimension: d.score for d in b.scores.dimensions}

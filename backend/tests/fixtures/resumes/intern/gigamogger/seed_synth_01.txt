@@ -1,0 +1,28 @@
+Sam Rivera
+sam.rivera@email.com | github.com/samrivera | samrivera.dev | linkedin.com/in/samrivera
+
+EDUCATION
+Tech Institute — BS Computer Science (expected 2026)
+GPA: 3.95/4.0
+Relevant coursework: Distributed Systems, Compilers, Machine Learning, Operating Systems
+
+SKILLS
+Go, Rust, Python, TypeScript, React, Kubernetes, gRPC, PostgreSQL, Redis, AWS
+
+EXPERIENCE
+Google — Software Engineering Intern (Summer 2025)
+- Shipped a caching layer for an internal service, cutting p99 latency 38% across 2M daily requests.
+- Drove the design review with 4 senior engineers; work merged to production.
+
+Stripe — Software Engineering Intern (Summer 2024)
+- Built a reconciliation tool that flagged $400K in mismatched transactions in its first month.
+
+PROJECTS
+raftdb (Rust) — distributed key-value store
+- Implemented the Raft consensus protocol; 1.4k GitHub stars, used by 3 OSS projects.
+- Sustained 50k writes/sec in benchmarks with linearizable reads.
+
+INVOLVEMENT
+HackTech — 1st Place, 800-participant hackathon (2024)
+ACM Student Chapter — President
+- Grew membership from 40 to 220; ran a 200-person internal hackathon.

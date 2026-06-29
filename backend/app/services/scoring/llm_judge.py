@@ -9,7 +9,8 @@ from __future__ import annotations
 from ...models.schemas import DimensionScore, Engine, ParsedResume
 from ..llm_client import LLMClient
 
-_SYSTEM = (
+# Fallback persona when a cohort's rubric omits judge_guidance (legacy/job calibration).
+_DEFAULT_SYSTEM = (
     "You are a demanding FAANG hiring-committee reviewer scoring a software resume. "
     "Grade STRICTLY and use the full 0-100 range. Calibration you MUST follow: a competent "
     "but ordinary resume lands 55-70 on most dimensions; 85+ is RARE and requires genuinely "
@@ -22,11 +23,14 @@ _SYSTEM = (
 
 
 def _render_bands(rubric: dict) -> str:
+    """Render band descriptors, interleaving a concrete few-shot `example:` line where present."""
     lines = []
     for dim, cfg in rubric["judge"].items():
         lines.append(f"\n{dim}:")
         for b in cfg["bands"]:
             lines.append(f"  {b['min']}-{b['max']} ({b['label']}): {b['desc']}")
+            if b.get("example"):
+                lines.append(f"      example: {b['example']}")
     return "\n".join(lines)
 
 
@@ -74,7 +78,8 @@ def judge_resume(
     resume: ParsedResume, raw_text: str, rubric: dict, llm: LLMClient
 ) -> tuple[list[DimensionScore], list[str]]:
     include_raw = _parse_is_thin(resume, raw_text)
-    raw = llm.complete_json(_SYSTEM, _build_prompt(resume, raw_text, rubric, include_raw))
+    system = rubric.get("judge_guidance", _DEFAULT_SYSTEM)
+    raw = llm.complete_json(system, _build_prompt(resume, raw_text, rubric, include_raw))
 
     scores: list[DimensionScore] = []
     for dim in rubric["judge"]:

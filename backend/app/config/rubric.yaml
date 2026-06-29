@@ -1,55 +1,126 @@
-# Scoring rubric: weights + band-anchored descriptors.
-# Orthogonal ownership — each dimension scored by exactly ONE engine.
-# Deterministic dims ~40% total, LLM judge dims ~60% total. Weights need not sum to 1;
+# Scoring rubric — cohort-keyed. Each cohort ("intern" default, "job" legacy FT) carries its own
+# engine_split, weights, judge persona (judge_guidance), and band-anchored descriptors.
+# Orthogonal ownership — each dimension scored by exactly ONE engine. Weights need not sum to 1;
 # aggregate normalizes within each engine then blends by engine_split.
 
-engine_split:
-  deterministic: 0.30   # form is table-stakes; content (judge) should drive the tier
-  judge: 0.70
+# ============================ INTERN cohort (default) ============================
+# Calibrated to the internship applicant pool, NOT senior engineers. Projects/skills/academics
+# weighted up; seniority weighted down (interns aren't expected to show full-time scope).
+intern:
+  judge_guidance: >
+    You are an early-career / university recruiter scoring a software INTERNSHIP resume. Grade
+    relative to the intern applicant pool, NOT senior engineers. Interns are not expected to show
+    full-time scope, leadership, or business-scale impact — do NOT penalize their absence. Reward
+    strong projects, a real GitHub/portfolio presence, relevant skills and coursework, and any
+    quantified project, club, or hackathon outcome. Calibration: a solid student with 2-3 real
+    projects lands 60-75 on most dimensions; 85+ is reserved for standout applicants (significant
+    open-source, published work, big hackathon wins, or a prior brand-name internship). When
+    unsure, score the middle. Match each dimension to the closest band and cite a real line. JSON only.
 
-# ---- Deterministic dimensions (objective/mechanical) ----
-deterministic:
-  hygiene:
-    weight: 0.20
-    description: Dates present & consistent, contact info, valid email/links.
-  completeness:
-    weight: 0.30
-    description: Core sections present (contact, experience, education, skills).
-  density:
-    weight: 0.20
-    description: Reasonable length & bullet density; penalize walls of text and 3+ pages.
-  quantification:
-    weight: 0.30
-    description: Share of bullets containing concrete numbers / % / $ (presence only).
+  engine_split:
+    deterministic: 0.35   # form + projects + academics are table-stakes for interns
+    judge: 0.65
 
-# ---- LLM judge dimensions (subjective/qualitative) ----
-# Each dimension gives band descriptors. The judge maps the resume to a band, not a vibe.
-judge:
-  impact:
-    weight: 0.35
-    bands:
-      - { min: 90, max: 100, label: "elite",   desc: "Most bullets quantified with scale AND business outcome (e.g. cut p99 latency 40%, saving $1.2M/yr)." }
-      - { min: 60, max: 75,  label: "strong",  desc: "Some metrics present but mostly task-described; outcomes implied, not proven." }
-      - { min: 30, max: 50,  label: "weak",    desc: "Responsibility lists; what they did, not what changed. No outcomes." }
-      - { min: 0,  max: 25,  label: "absent",  desc: "Vague duties, no achievements, no metrics." }
-  clarity:
-    weight: 0.25
-    bands:
-      - { min: 90, max: 100, label: "elite",   desc: "Crisp action-led bullets, no filler, easy to scan, consistent tense." }
-      - { min: 60, max: 75,  label: "strong",  desc: "Mostly clear; some long or passive sentences." }
-      - { min: 30, max: 50,  label: "weak",    desc: "Wordy, passive, or jargon-stuffed; hard to scan." }
-      - { min: 0,  max: 25,  label: "absent",  desc: "Confusing, run-on, or incoherent." }
-  seniority:
-    weight: 0.20
-    bands:
-      - { min: 90, max: 100, label: "elite",   desc: "Clear ownership, scope, leadership, ambiguous-problem framing — staff/senior signal." }
-      - { min: 60, max: 75,  label: "strong",  desc: "Solid mid-level autonomy and project ownership." }
-      - { min: 30, max: 50,  label: "weak",    desc: "Junior/assisted scope; followed direction." }
-      - { min: 0,  max: 25,  label: "absent",  desc: "No discernible scope or ownership signal." }
-  relevance:
-    weight: 0.20
-    bands:
-      - { min: 90, max: 100, label: "elite",   desc: "Strong, current tech stack & keywords coherent with target software roles." }
-      - { min: 60, max: 75,  label: "strong",  desc: "Reasonable stack; some dated or scattered keywords." }
-      - { min: 30, max: 50,  label: "weak",    desc: "Thin or off-target tech signal." }
-      - { min: 0,  max: 25,  label: "absent",  desc: "No relevant software/tech signal." }
+  deterministic:
+    hygiene:
+      weight: 0.15
+      description: Contact info, valid email, and links — a GitHub/portfolio link is near-mandatory for interns.
+    completeness:
+      weight: 0.35
+      description: Right sections for a student — contact, education (+GPA/coursework), projects, skills. Experience optional.
+    density:
+      weight: 0.15
+      description: One-page, reasonable bullet density; penalize walls of text.
+    quantification:
+      weight: 0.35
+      description: Share of bullets with concrete numbers / % / $ (project metrics count).
+
+  judge:
+    impact:
+      weight: 0.30
+      bands:
+        - { min: 90, max: 100, label: "elite",  desc: "Real, quantified outcomes at student scale — shipped OSS with users, hackathon win, measurable project results.", example: "Built a study-group app adopted by 600 students; cut scheduling time 40%." }
+        - { min: 60, max: 75,  label: "strong", desc: "Solid projects with some metrics or clear outcomes; club/internship work with described results.", example: "Developed a REST API for a class project; load-tested to 1k req/s." }
+        - { min: 30, max: 50,  label: "weak",   desc: "Projects listed as tasks/tech used, no outcome or scale.", example: "Made a website using React and Node." }
+        - { min: 0,  max: 25,  label: "absent", desc: "No projects, only vague coursework mentions." }
+    clarity:
+      weight: 0.25
+      bands:
+        - { min: 90, max: 100, label: "elite",  desc: "Crisp action-led bullets, no filler, easy to scan, consistent tense.", example: "Designed and shipped a CLI tool that automated grading for 200 submissions." }
+        - { min: 60, max: 75,  label: "strong", desc: "Mostly clear; some long or passive sentences." }
+        - { min: 30, max: 50,  label: "weak",   desc: "Wordy, passive, or jargon-stuffed; hard to scan." }
+        - { min: 0,  max: 25,  label: "absent", desc: "Confusing, run-on, or incoherent." }
+    seniority:
+      weight: 0.10
+      bands:
+        - { min: 90, max: 100, label: "elite",  desc: "Founded clubs, led teams/projects, drove initiatives well beyond coursework.", example: "Founded and led a 30-member competitive programming club." }
+        - { min: 60, max: 75,  label: "strong", desc: "Owned projects end-to-end; some leadership (TA, club officer, project lead)." }
+        - { min: 30, max: 50,  label: "weak",   desc: "Followed assignments; little self-direction." }
+        - { min: 0,  max: 25,  label: "absent", desc: "No initiative or ownership signal." }
+    relevance:
+      weight: 0.35
+      bands:
+        - { min: 90, max: 100, label: "elite",  desc: "Current, coherent SWE stack + visible GitHub; skills clearly match intern roles.", example: "Python, Go, React, Docker; github.com/user with 5 pinned repos." }
+        - { min: 60, max: 75,  label: "strong", desc: "Reasonable stack; some dated or scattered keywords." }
+        - { min: 30, max: 50,  label: "weak",   desc: "Thin or off-target tech signal; no code links." }
+        - { min: 0,  max: 25,  label: "absent", desc: "No relevant software/tech signal." }
+
+# ============================ JOB cohort (legacy FT, uncalibrated) ============================
+# Preserves the original career-seniority scoring. Calibration deferred.
+job:
+  judge_guidance: >
+    You are a demanding FAANG hiring-committee reviewer scoring a software resume. Grade STRICTLY
+    and use the full 0-100 range. Calibration you MUST follow: a competent but ordinary resume lands
+    55-70 on most dimensions; 85+ is RARE and requires genuinely exceptional, quantified, high-scope
+    evidence; 90+ is reserved for the top ~5% (staff/senior impact at real scale). Plain duty
+    descriptions ('developed APIs', 'worked with the team') are average, not elite. When unsure,
+    score LOWER. Match each dimension to the closest band descriptor and cite a real line as
+    evidence. Return ONLY JSON.
+
+  engine_split:
+    deterministic: 0.30   # form is table-stakes; content (judge) should drive the tier
+    judge: 0.70
+
+  deterministic:
+    hygiene:
+      weight: 0.20
+      description: Dates present & consistent, contact info, valid email/links.
+    completeness:
+      weight: 0.30
+      description: Core sections present (contact, experience, education, skills).
+    density:
+      weight: 0.20
+      description: Reasonable length & bullet density; penalize walls of text and 3+ pages.
+    quantification:
+      weight: 0.30
+      description: Share of bullets containing concrete numbers / % / $ (presence only).
+
+  judge:
+    impact:
+      weight: 0.35
+      bands:
+        - { min: 90, max: 100, label: "elite",   desc: "Most bullets quantified with scale AND business outcome (e.g. cut p99 latency 40%, saving $1.2M/yr)." }
+        - { min: 60, max: 75,  label: "strong",  desc: "Some metrics present but mostly task-described; outcomes implied, not proven." }
+        - { min: 30, max: 50,  label: "weak",    desc: "Responsibility lists; what they did, not what changed. No outcomes." }
+        - { min: 0,  max: 25,  label: "absent",  desc: "Vague duties, no achievements, no metrics." }
+    clarity:
+      weight: 0.25
+      bands:
+        - { min: 90, max: 100, label: "elite",   desc: "Crisp action-led bullets, no filler, easy to scan, consistent tense." }
+        - { min: 60, max: 75,  label: "strong",  desc: "Mostly clear; some long or passive sentences." }
+        - { min: 30, max: 50,  label: "weak",    desc: "Wordy, passive, or jargon-stuffed; hard to scan." }
+        - { min: 0,  max: 25,  label: "absent",  desc: "Confusing, run-on, or incoherent." }
+    seniority:
+      weight: 0.20
+      bands:
+        - { min: 90, max: 100, label: "elite",   desc: "Clear ownership, scope, leadership, ambiguous-problem framing — staff/senior signal." }
+        - { min: 60, max: 75,  label: "strong",  desc: "Solid mid-level autonomy and project ownership." }
+        - { min: 30, max: 50,  label: "weak",    desc: "Junior/assisted scope; followed direction." }
+        - { min: 0,  max: 25,  label: "absent",  desc: "No discernible scope or ownership signal." }
+    relevance:
+      weight: 0.20
+      bands:
+        - { min: 90, max: 100, label: "elite",   desc: "Strong, current tech stack & keywords coherent with target software roles." }
+        - { min: 60, max: 75,  label: "strong",  desc: "Reasonable stack; some dated or scattered keywords." }
+        - { min: 30, max: 50,  label: "weak",    desc: "Thin or off-target tech signal." }
+        - { min: 0,  max: 25,  label: "absent",  desc: "No relevant software/tech signal." }

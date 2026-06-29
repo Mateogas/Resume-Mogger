@@ -15,6 +15,9 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 CONFIG_DIR = Path(__file__).parent / "config"
 
+# Default target cohort. "intern" is the product default; "job" preserves legacy FT scoring.
+DEFAULT_COHORT = "intern"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="CVMOG_", env_file=".env", extra="ignore")
@@ -65,13 +68,22 @@ def get_settings() -> Settings:
 
 
 @lru_cache
-def load_rubric() -> dict[str, Any]:
-    with open(CONFIG_DIR / "rubric.yaml", encoding="utf-8") as f:
+def _load_yaml(name: str) -> dict[str, Any]:
+    with open(CONFIG_DIR / name, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
-@lru_cache
-def load_tiers() -> list[dict[str, Any]]:
-    with open(CONFIG_DIR / "tiers.yaml", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    return data["tiers"]
+def load_rubric(cohort: str = DEFAULT_COHORT) -> dict[str, Any]:
+    """Rubric for a target cohort ("intern" | "job"). Both live cohort-keyed in rubric.yaml."""
+    data = _load_yaml("rubric.yaml")
+    if cohort not in data:
+        raise ValueError(f"Unknown cohort: {cohort}")
+    return data[cohort]
+
+
+def load_tiers(cohort: str = DEFAULT_COHORT) -> list[dict[str, Any]]:
+    """Benchmark tiers for a cohort. tiers.yaml is cohort-keyed; each value is a tier list."""
+    data = _load_yaml("tiers.yaml")
+    if cohort not in data:
+        raise ValueError(f"Unknown cohort: {cohort}")
+    return data[cohort]["tiers"]

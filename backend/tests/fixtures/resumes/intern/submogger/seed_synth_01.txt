@@ -1,0 +1,17 @@
+Priya Nair
+priya.nair@email.com | github.com/priyanair
+
+EDUCATION
+State University — BS Computer Science (expected 2026)
+Relevant coursework: Data Structures, Web Development
+
+SKILLS
+Python, JavaScript, React, Git
+
+PROJECTS
+Recipe Finder (React)
+- Built a web app to search recipes using a public API.
+- Used React and Tailwind for the interface.
+
+To-Do CLI (Python)
+- Created a command-line task manager that saves tasks to a file.

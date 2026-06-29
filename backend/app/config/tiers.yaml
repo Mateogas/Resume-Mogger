@@ -1,30 +1,59 @@
-# Benchmark tiers for Software/Tech resumes.
-# Bands are PLACEHOLDERS — recalibrate from tests/fixtures/resumes/<tier>/ via the
-# calibration pass (see plan §4 / Verification step 2). Ordered low -> high.
-# `min_overall` is inclusive lower bound; a resume lands in the highest tier whose
-# min_overall it meets.
+# Benchmark tiers — cohort-keyed. A resume lands in the highest tier whose inclusive `min_overall`
+# it meets; `profile` (judge-dim averages) drives the per-tier mog/lose verdicts.
+# Bands are PLACEHOLDERS — recalibrate per cohort from tests/fixtures/resumes/<cohort>/<tier>/ via
+# scripts/calibrate.py.
 
-tiers:
-  - id: new_grad
-    name: "New Grad"
-    min_overall: 0
-    blurb: "Entry-level. Projects & internships, light on quantified impact."
-    profile: { impact: 35, clarity: 55, seniority: 25, relevance: 55 }
+# ============================ INTERN cohort (mog ladder) ============================
+# Cohort-relative competitiveness within the internship applicant pool — NOT career seniority.
+intern:
+  tiers:
+    - id: mogged
+      name: "Mogged 💀"
+      min_overall: 0
+      blurb: "You're getting mogged. Thin projects, no metrics, missing GitHub — big gaps to close."
+      profile: { impact: 30, clarity: 45, seniority: 25, relevance: 40 }
 
-  - id: mid
-    name: "Mid"
-    min_overall: 50
-    blurb: "A few years in. Owns features, some metrics, solid stack."
-    profile: { impact: 60, clarity: 65, seniority: 60, relevance: 70 }
+    - id: submogger
+      name: "Submogger"
+      min_overall: 45
+      blurb: "Mogs some, mogged by most. Real projects but light on quantified impact and polish."
+      profile: { impact: 50, clarity: 60, seniority: 40, relevance: 60 }
 
-  - id: senior
-    name: "Senior"
-    min_overall: 78
-    blurb: "Scope & leadership. Quantified outcomes, drives projects."
-    profile: { impact: 80, clarity: 80, seniority: 85, relevance: 80 }
+    - id: mogger
+      name: "Mogger"
+      min_overall: 65
+      blurb: "You mog the pool. Solid quantified projects, clean stack, visible GitHub. Competitive applicant."
+      profile: { impact: 68, clarity: 70, seniority: 55, relevance: 72 }
 
-  - id: elite
-    name: "Elite / FAANG"
-    min_overall: 90
-    blurb: "Top-tier scale signals, sharp impact, big-name or staff-level."
-    profile: { impact: 95, clarity: 90, seniority: 95, relevance: 90 }
+    - id: gigamogger
+      name: "Gigamogger"
+      min_overall: 82
+      blurb: "You mog everyone. Standout impact — OSS, hackathon wins, brand-name internship. FAANG-intern aura."
+      profile: { impact: 85, clarity: 85, seniority: 70, relevance: 88 }
+
+# ============================ JOB cohort (legacy FT) ============================
+job:
+  tiers:
+    - id: new_grad
+      name: "New Grad"
+      min_overall: 0
+      blurb: "Entry-level. Projects & internships, light on quantified impact."
+      profile: { impact: 35, clarity: 55, seniority: 25, relevance: 55 }
+
+    - id: mid
+      name: "Mid"
+      min_overall: 50
+      blurb: "A few years in. Owns features, some metrics, solid stack."
+      profile: { impact: 60, clarity: 65, seniority: 60, relevance: 70 }
+
+    - id: senior
+      name: "Senior"
+      min_overall: 78
+      blurb: "Scope & leadership. Quantified outcomes, drives projects."
+      profile: { impact: 80, clarity: 80, seniority: 85, relevance: 80 }
+
+    - id: elite
+      name: "Elite / FAANG"
+      min_overall: 90
+      blurb: "Top-tier scale signals, sharp impact, big-name or staff-level."
+      profile: { impact: 95, clarity: 90, seniority: 95, relevance: 90 }

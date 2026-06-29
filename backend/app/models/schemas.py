@@ -36,10 +36,19 @@ class Education(BaseModel):
     school: str | None = None
     start: str | None = None
     end: str | None = None
+    gpa: str | None = None           # string, not float — resumes write "3.8/4.0", "First Class"
+    coursework: ListStr = Field(default_factory=list)
 
 
 class Project(BaseModel):
     name: str | None = None
+    bullets: ListStr = Field(default_factory=list)
+
+
+class Involvement(BaseModel):
+    """Org/leadership/extracurricular signal — an intern differentiator (clubs, hackathons, ACM)."""
+    org: str | None = None
+    role: str | None = None
     bullets: ListStr = Field(default_factory=list)
 
 
@@ -50,6 +59,7 @@ class ParsedResume(BaseModel):
     education: list[Education] = Field(default_factory=list)
     skills: ListStr = Field(default_factory=list)
     projects: list[Project] = Field(default_factory=list)
+    involvement: list[Involvement] = Field(default_factory=list)
 
     @model_validator(mode="before")
     @classmethod
@@ -58,7 +68,7 @@ class ParsedResume(BaseModel):
         if isinstance(data, dict):
             if data.get("contact") is None:
                 data["contact"] = {}
-            for key in ("experience", "education", "projects"):
+            for key in ("experience", "education", "projects", "involvement"):
                 if data.get(key) is None:
                     data[key] = []
         return data

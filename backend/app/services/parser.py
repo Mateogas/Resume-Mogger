@@ -17,10 +17,13 @@ _SCHEMA_HINT = """Return JSON with this exact shape:
   "contact": {"name": str|null, "email": str|null, "phone": str|null, "links": [str]},
   "summary": str|null,
   "experience": [{"title": str|null, "company": str|null, "start": str|null, "end": str|null, "bullets": [str]}],
-  "education": [{"degree": str|null, "school": str|null, "start": str|null, "end": str|null}],
+  "education": [{"degree": str|null, "school": str|null, "start": str|null, "end": str|null, "gpa": str|null, "coursework": [str]}],
   "skills": [str],
-  "projects": [{"name": str|null, "bullets": [str]}]
-}"""
+  "projects": [{"name": str|null, "bullets": [str]}],
+  "involvement": [{"org": str|null, "role": str|null, "bullets": [str]}]
+}
+gpa: the GPA as written (e.g. "3.8/4.0") or null. coursework: relevant courses listed under education.
+involvement: clubs, student orgs, hackathons, leadership, awards (NOT jobs or personal projects)."""
 
 
 def parse_resume(text: str, llm: LLMClient) -> ParsedResume:

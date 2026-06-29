@@ -1,0 +1,26 @@
+Jordan Lee
+jordan.lee@email.com | github.com/jordanlee | jordanlee.dev
+
+EDUCATION
+State University — BS Computer Science (expected 2026)
+GPA: 3.7/4.0
+Relevant coursework: Data Structures, Algorithms, Operating Systems, Databases
+
+SKILLS
+Python, Java, TypeScript, React, Node.js, PostgreSQL, Docker, Git
+
+EXPERIENCE
+Campus IT — Student Software Assistant (2024)
+- Built an internal ticket dashboard in React used by 12 staff, cutting triage time 30%.
+
+PROJECTS
+StudySync (TypeScript, Node, PostgreSQL)
+- Built a study-group scheduler adopted by 200+ students across 3 courses.
+- Reduced scheduling conflicts 45% via an availability-matching algorithm.
+
+OpenWeather CLI (Python)
+- Published a CLI with 120+ GitHub stars; added caching to cut API calls 60%.
+
+INVOLVEMENT
+ACM Student Chapter — Treasurer
+- Organized 4 workshops with 50+ attendees each.

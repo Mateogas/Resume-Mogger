@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from ..errors import PipelineError
 from ..models.schemas import (
@@ -39,12 +39,25 @@ async def _read_capped(file: UploadFile) -> bytes:
     return data
 
 
+_COHORTS = {"intern", "job"}
+
+
+def _validate_cohort(cohort: str) -> str:
+    if cohort not in _COHORTS:
+        raise HTTPException(
+            status_code=422,
+            detail=ApiError(code=ErrorCode.internal, message=f"Unknown cohort: {cohort}").model_dump(),
+        )
+    return cohort
+
+
 @router.post("/resume/score", response_model=ScoreResult, dependencies=[Depends(rate_limit)])
-async def score(file: UploadFile = File(...)) -> ScoreResult:
+async def score(file: UploadFile = File(...), cohort: str = Form("intern")) -> ScoreResult:
+    _validate_cohort(cohort)
     data = await _read_capped(file)
     llm = get_llm_client()
     try:
-        return score_pdf(data, llm, load_rubric(), load_tiers())
+        return score_pdf(data, llm, load_rubric(cohort), load_tiers(cohort), cohort)
     except PipelineError as err:
         _raise_typed(err)
     except Exception as err:  # unexpected
@@ -57,14 +70,15 @@ async def score(file: UploadFile = File(...)) -> ScoreResult:
 
 @router.post("/resume/compare", response_model=ComparisonResult, dependencies=[Depends(rate_limit)])
 async def compare(
-    file_a: UploadFile = File(...), file_b: UploadFile = File(...)
+    file_a: UploadFile = File(...), file_b: UploadFile = File(...), cohort: str = Form("intern")
 ) -> ComparisonResult:
     """1v1: score two resumes head-to-head."""
+    _validate_cohort(cohort)
     data_a = await _read_capped(file_a)
     data_b = await _read_capped(file_b)
     llm = get_llm_client()
     try:
-        return compare_pdfs(data_a, data_b, llm, load_rubric(), load_tiers())
+        return compare_pdfs(data_a, data_b, llm, load_rubric(cohort), load_tiers(cohort), cohort)
     except PipelineError as err:
         _raise_typed(err)
     except Exception as err:
@@ -89,5 +103,6 @@ async def parse(file: UploadFile = File(...)) -> ParsedResume:
 
 
 @router.get("/tiers")
-async def tiers() -> list[dict]:
-    return load_tiers()
+async def tiers(cohort: str = "intern") -> list[dict]:
+    _validate_cohort(cohort)
+    return load_tiers(cohort)

@@ -8,10 +8,12 @@ from __future__ import annotations
 import re
 
 from ...models.schemas import DimensionScore, Engine, ParsedResume
+from ...settings import DEFAULT_COHORT
 
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _NUM_RE = re.compile(r"\d|%|\$")
 _YEAR_RE = re.compile(r"\b(19|20)\d{2}\b")
+_GPA_RE = re.compile(r"(\d(?:\.\d+)?)")
 
 
 def all_bullets(resume: ParsedResume) -> list[str]:
@@ -23,18 +25,63 @@ def all_bullets(resume: ParsedResume) -> list[str]:
     return bullets
 
 
-def score_completeness(resume: ParsedResume) -> DimensionScore:
-    """Core sections present: contact, experience, education, skills."""
-    checks = {
-        "contact": bool(resume.contact.email or resume.contact.links),
-        "experience": bool(resume.experience),
-        "education": bool(resume.education),
-        "skills": bool(resume.skills),
-    }
+def _best_gpa(resume: ParsedResume) -> float | None:
+    """Highest numeric GPA found across education entries, or None if absent/unparseable."""
+    vals = []
+    for ed in resume.education:
+        if ed.gpa:
+            m = _GPA_RE.search(ed.gpa)
+            if m:
+                vals.append(float(m.group(1)))
+    return max(vals) if vals else None
+
+
+def _academic_score(resume: ParsedResume) -> tuple[float, str]:
+    """Intern-only academic strength from GPA + coursework. Missing GPA is NEUTRAL, not penalized."""
+    gpa = _best_gpa(resume)
+    if gpa is None:
+        a = 65.0                 # omitted GPA — neutral; many strong applicants drop a weak GPA
+    elif gpa >= 3.5:
+        a = 100.0
+    elif gpa >= 3.0:
+        a = 75.0
+    else:
+        a = 55.0                 # sub-3.0 listed
+    has_coursework = any(ed.coursework for ed in resume.education)
+    if has_coursework:
+        a = min(100.0, a + 10.0)
+    return a, f"gpa={gpa if gpa is not None else 'n/a'}, coursework={has_coursework}"
+
+
+def score_completeness(resume: ParsedResume, cohort: str = DEFAULT_COHORT) -> DimensionScore:
+    """Core sections present for the cohort. Intern: projects substitute for experience + academics fold."""
+    if cohort == "intern":
+        # Experience optional for interns; projects + education(+academics) carry completeness.
+        checks = {
+            "contact": bool(resume.contact.email or resume.contact.links),
+            "education": bool(resume.education),
+            "projects": bool(resume.projects),
+            "skills": bool(resume.skills),
+        }
+    else:
+        checks = {
+            "contact": bool(resume.contact.email or resume.contact.links),
+            "experience": bool(resume.experience),
+            "education": bool(resume.education),
+            "skills": bool(resume.skills),
+        }
     have = [k for k, v in checks.items() if v]
-    score = 100.0 * len(have) / len(checks)
+    coverage = 100.0 * len(have) / len(checks)
     missing = [k for k, v in checks.items() if not v]
     detail = "all core sections present" if not missing else f"missing: {', '.join(missing)}"
+
+    score = coverage
+    if cohort == "intern":
+        # Fold academics in as 20% of completeness (GPA + coursework matter for interns).
+        academic, acad_detail = _academic_score(resume)
+        score = round(0.8 * coverage + 0.2 * academic, 1)
+        detail = f"{detail}; {acad_detail}"
+
     return DimensionScore(dimension="completeness", score=score, engine=Engine.deterministic, detail=detail)
 
 
@@ -100,9 +147,11 @@ def score_quantification(resume: ParsedResume) -> DimensionScore:
     return DimensionScore(dimension="quantification", score=round(score, 1), engine=Engine.deterministic, detail=detail)
 
 
-def score_deterministic(resume: ParsedResume, raw_text: str, page_count: int) -> list[DimensionScore]:
+def score_deterministic(
+    resume: ParsedResume, raw_text: str, page_count: int, cohort: str = DEFAULT_COHORT
+) -> list[DimensionScore]:
     return [
-        score_completeness(resume),
+        score_completeness(resume, cohort),
         score_hygiene(resume, raw_text),
         score_density(resume, page_count),
         score_quantification(resume),

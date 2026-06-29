@@ -42,6 +42,20 @@ def test_parse_resume_with_fake_llm():
     assert parsed.experience[0].title == "SWE"
 
 
+def test_parse_extracts_intern_fields():
+    """GPA, coursework, and involvement must round-trip through the schema."""
+    obj = {
+        **PARSE_OBJ,
+        "education": [{"degree": "BS CS", "school": "State U", "gpa": "3.9/4.0",
+                       "coursework": ["Operating Systems", "Distributed Systems"]}],
+        "involvement": [{"org": "ACM", "role": "President", "bullets": ["Ran a hackathon."]}],
+    }
+    parsed = parse_resume("text", FakeLLM(parse_obj=obj))
+    assert parsed.education[0].gpa == "3.9/4.0"
+    assert "Operating Systems" in parsed.education[0].coursework
+    assert parsed.involvement[0].org == "ACM"
+
+
 def test_extract_raises_on_empty_pdf():
     blank = _make_pdf("")  # no text
     with pytest.raises(NoTextExtracted):
